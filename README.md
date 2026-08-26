@@ -1,14 +1,54 @@
 # esp32-github-ota
 
-A lightweight ESP32 library that lets a device check GitHub for a newer
-firmware build and update itself over the air (OTA) - paired with a
-reference GitHub Actions pipeline that automates the "publish" side of
-that flow.
+A self-contained, working reference for automating ESP32 firmware
+deployment through GitHub: a device-side library that checks GitHub for a
+newer firmware build and updates itself over the air (OTA), paired with a
+GitHub Actions pipeline that builds and publishes each release
+automatically.
+
+This repository is meant to be read end-to-end as a fundamental example of
+"firmware CI/CD over GitHub" - fork it, push a version tag, and watch the
+Actions tab compile a real `.bin` and publish it, exactly as a fleet of
+real devices would consume it. See [How this repository works](#how-this-repository-works)
+below, and [`docs/deployment-guide.md`](docs/deployment-guide.md) for the
+full pipeline diagram.
 
 Extracted and generalized from the OTA mechanism originally built for the
 [SiJaga fall-detection wearable](https://github.com/ferdiansyahakbar2511/fall_detection_sijaga)
-project, so it can be reused in any ESP32 project without pulling in
-SiJaga's sensors, ML model, or Firebase integration.
+project.
+
+## Two ways to use this repository
+
+**1. As a self-contained demo (what this repo does to itself)**
+
+Everything needed to see the full loop working lives right here:
+`examples/BasicUsage` is the "firmware" this repo builds, and
+`.github/workflows/build-and-publish.yml` compiles and publishes it to
+`dist/` in this same repository on every version tag. No external project
+or second repo is required to see the pipeline run end-to-end - that's
+intentional, so anyone opening this repo can understand the mechanism by
+reading it, not by assembling multiple repos first.
+
+**2. Reusing `GithubOTA` in your own firmware project**
+
+The `GithubOTA` class in `src/` has no dependency on the example or the
+workflow - it's a plain Arduino library. To use it in a real project:
+
+1. Install this repo as a library in your Arduino `libraries/` folder
+   (see [Installation](#installation)) and `#include <GithubOTA.h>` in
+   your own sketch.
+2. **Copy** `.github/workflows/build-and-publish.yml` into *your firmware
+   project's own repository* (not the installed library copy - editing the
+   file inside your `libraries/` folder does nothing, since GitHub Actions
+   only runs against a repo you push tags to). Point the compile step at
+   your sketch's path instead of `examples/BasicUsage`.
+3. Point `VERSION_URL` / `FIRMWARE_URL` in your sketch at *your own
+   repo's* `dist/version.txt` and `dist/firmware.bin`, not this repo's.
+
+In short: the library (`src/`) travels with your project via install; the
+workflow (`.github/workflows/`) is a template you copy and adapt per
+project, because each firmware project has its own sketch, its own repo,
+and its own devices polling it.
 
 ## How it works
 
@@ -75,7 +115,28 @@ void loop() {
 }
 ```
 
-See [`examples/BasicUsage`](examples/BasicUsage) for a complete sketch.
+See [`examples/BasicUsage`](examples/BasicUsage) for a complete sketch -
+this is the exact sketch that `build-and-publish.yml` compiles and
+publishes for this repository's own demo pipeline.
+
+## How this repository works
+
+```
+ you                  GitHub Actions (this repo)      dist/ (this repo)         a device running
+ ---                  ---------------------------      -----------------         examples/BasicUsage
+ git tag v1.0.1  -->   compile examples/BasicUsage -->  firmware.bin        <--  periodic GET
+   push tag             write dist/*.*                  version.txt              version.txt
+                                                                                        |
+                                                                                  version changed?
+                                                                                        |
+                                                                                  GET firmware.bin,
+                                                                                  flash, reboot
+```
+
+Try it yourself: fork this repo, push a tag like `v1.0.1`, and check the
+**Actions** tab - you'll see `build-and-publish.yml` run, and
+`dist/firmware.bin` / `dist/version.txt` appear in the repo afterward.
+That's the entire mechanism a real device polls.
 
 ## API
 

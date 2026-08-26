@@ -33,15 +33,30 @@ itself are required.
 
 ## Setting it up for your own firmware
 
-1. Fork or reuse this repository's `.github/workflows/build-and-publish.yml`.
-2. Replace the `examples/BasicUsage` path in the "Compile firmware" step
-   with the path to your actual firmware sketch.
+This workflow file lives in this repository because it is what compiles
+and publishes **this repo's own example** (`examples/BasicUsage`) - forking
+this repo and pushing a tag reproduces the whole pipeline with no other
+setup, which is the point of keeping it self-contained.
+
+To reuse the pattern for a *different* firmware project, don't edit the
+copy that ends up in your Arduino `libraries/` folder when you install
+this as a library - GitHub Actions only runs against a repo you push tags
+to, so an installed library copy sitting on your disk does nothing.
+Instead:
+
+1. Copy `.github/workflows/build-and-publish.yml` into the root of your
+   *own firmware project's repository* (the one containing your actual
+   `.ino` sketch).
+2. In that copy, replace the `examples/BasicUsage` path in the "Compile
+   firmware" step with the path to your actual sketch.
 3. In your sketch, set `VERSION_URL` and `FIRMWARE_URL` to the raw GitHub
-   URLs of `dist/version.txt` and `dist/firmware.bin` in your firmware repo.
+   URLs of `dist/version.txt` and `dist/firmware.bin` **in that same
+   project repo** - not this one.
 4. Bump `CURRENT_VERSION` in your sketch to match the tag you are about to
    push (this is what the device compares itself against after each
    update).
-5. Push a version tag - the workflow builds and publishes automatically.
+5. Push a version tag from your firmware project's repo - the workflow
+   builds and publishes automatically, there.
 
 ## Security notes
 

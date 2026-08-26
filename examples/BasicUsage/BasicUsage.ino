@@ -18,8 +18,14 @@
 #define WIFI_PASSWORD "your-password"
 
 #define CURRENT_VERSION "1.0.0"
-#define VERSION_URL  "https://raw.githubusercontent.com/<your-username>/<your-firmware-repo>/main/dist/version.txt"
-#define FIRMWARE_URL "https://raw.githubusercontent.com/<your-username>/<your-firmware-repo>/main/dist/firmware.bin"
+
+// These point at THIS repository's own dist/ folder, which
+// .github/workflows/build-and-publish.yml keeps up to date - that's what
+// makes this example a working, self-contained demo. If you forked this
+// repo, change <your-username> to your own; if you're reusing GithubOTA in
+// a different firmware project, point these at that project's repo instead.
+#define VERSION_URL  "https://raw.githubusercontent.com/ferdiansyahakbar2511/esp32-github-ota/main/dist/version.txt"
+#define FIRMWARE_URL "https://raw.githubusercontent.com/ferdiansyahakbar2511/esp32-github-ota/main/dist/firmware.bin"
 
 GithubOTA ota(VERSION_URL, FIRMWARE_URL, CURRENT_VERSION);
 
