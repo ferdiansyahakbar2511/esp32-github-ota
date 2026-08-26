@@ -1,5 +1,7 @@
 # esp32-github-ota
 
+[![Build and Publish Firmware](https://github.com/ferdiansyahakbar2511/esp32-github-ota/actions/workflows/build-and-publish.yml/badge.svg)](https://github.com/ferdiansyahakbar2511/esp32-github-ota/actions/workflows/build-and-publish.yml)
+
 A self-contained, working reference for automating ESP32 firmware
 deployment through GitHub: a device-side library that checks GitHub for a
 newer firmware build and updates itself over the air (OTA), paired with a
