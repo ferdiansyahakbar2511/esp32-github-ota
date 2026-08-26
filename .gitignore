@@ -1,0 +1,14 @@
+# --- Arduino IDE / arduino-cli build output ---
+build/
+*.hex
+*.elf
+*.map
+
+# --- Editor / IDE ---
+.vscode/
+*.code-workspace
+.idea/
+
+# --- OS ---
+.DS_Store
+Thumbs.db
