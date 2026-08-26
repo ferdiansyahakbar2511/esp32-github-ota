@@ -1,0 +1,78 @@
+name: Build and Publish Firmware
+
+# Reference CI pipeline for the "auto deployment" half of GithubOTA.
+#
+# On every version tag push (e.g. v1.0.1), this workflow compiles the
+# example sketch with arduino-cli, then commits the resulting firmware.bin
+# and a matching version.txt into dist/ on the default branch. Devices
+# running GithubOTA (see src/GithubOTA.h) poll those two files and update
+# themselves automatically - no manual flashing required.
+#
+# To adapt this for your own firmware:
+#   - Point the "Compile firmware" step at your own sketch directory
+#     instead of examples/BasicUsage.
+#   - Adjust --fqbn if you're targeting a different ESP32 board variant.
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Firmware version to publish (e.g. 1.0.1)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version string
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "value=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install arduino-cli
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
+          echo "$PWD/bin" >> "$GITHUB_PATH"
+
+      - name: Install ESP32 board core
+        run: |
+          arduino-cli core update-index \
+            --additional-urls https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+          arduino-cli core install esp32:esp32 \
+            --additional-urls https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+
+      - name: Compile firmware
+        run: |
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32 \
+            --library . \
+            --output-dir ./build \
+            examples/BasicUsage
+
+      - name: Stage release artifacts
+        run: |
+          mkdir -p dist
+          cp build/BasicUsage.ino.bin dist/firmware.bin
+          printf "%s" "${{ steps.version.outputs.value }}" > dist/version.txt
+
+      - name: Commit and push firmware artifacts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add dist/firmware.bin dist/version.txt
+          git diff --cached --quiet && echo "No changes to publish." && exit 0
+          git commit -m "chore: publish firmware v${{ steps.version.outputs.value }}"
+          git push origin HEAD:main
